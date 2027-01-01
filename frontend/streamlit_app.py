@@ -217,7 +217,8 @@ with tab_agent:
                     else:
                         fig = px.bar(df, x=x_col, y=y_col)
                     fig.update_layout(margin=dict(l=10, r=10, t=25, b=10), height=320)
-                    st.plotly_chart(fig, width="stretch")
+                    # Load Plotly from its CDN instead of Streamlit's lazily loaded chart chunk
+                    st.iframe(fig.to_html(include_plotlyjs="cdn", full_html=True), height=340)
 
         st.markdown("### 🔍 Step-by-Step ReAct Trace")
         for trace in res.get("traces", []):
