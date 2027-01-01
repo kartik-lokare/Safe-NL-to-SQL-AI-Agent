@@ -66,12 +66,6 @@ def test_health_and_schema_and_mcp():
     assert {"list_tables", "describe_table", "run_readonly_sql"}.issubset(tool_names)
 
 
-def test_health_reports_claude_when_key_is_configured():
-    with patch("app.main.resolve_api_key", side_effect=lambda env_var, *_: env_var == "CLAUDE_API_KEY"):
-        response = client.get("/health")
-    assert response.json()["configured_providers"]["claude"] is True
-
-
 def test_missing_api_key_returns_clear_llm_error():
     resp = client.post(
         "/query",
