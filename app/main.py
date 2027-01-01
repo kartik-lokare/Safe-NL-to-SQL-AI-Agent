@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 
 from app.agent.llm_client import resolve_api_key
 from app.agent.orchestrator import SafeSQLAgentOrchestrator
-from app.agent.pricing import MODEL_PRICING, simulate_cost
+from app.agent.pricing import MODEL_OPTIONS, MODEL_PRICING, simulate_cost
 from app.config import BASE_DIR, settings
 from app.db.sandbox import SandboxedSQLiteExecutor, validate_and_sanitize_sql
 from app.mcp_server import get_mcp_tool_catalog
@@ -115,6 +115,7 @@ def list_mcp_tools() -> dict[str, Any]:
 def list_pricing() -> dict[str, Any]:
     return {
         "usd_to_inr_rate": settings.usd_to_inr_rate,
+        "model_options": MODEL_OPTIONS,
         "models": [
             {
                 "model": name,

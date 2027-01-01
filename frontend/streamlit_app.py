@@ -71,6 +71,7 @@ st.caption(
 try:
     health = api_get("/health")
     schema_data = api_get("/schema")
+    pricing_info = api_get("/pricing")
 except Exception as exc:
     st.error(
         f"Cannot connect to FastAPI backend at `{BACKEND_URL}`. "
@@ -90,11 +91,7 @@ with st.sidebar:
         options=["gemini", "openai", "groq"],
         index=0,
     )
-    model_options = {
-        "gemini": ["gemini-3.5-flash-lite", "gemini-3-flash-preview"],
-        "openai": ["gpt-4o-mini", "gpt-4o"],
-        "groq": ["openai/gpt-oss-120b", "llama-3.3-70b-chat"],
-    }
+    model_options = pricing_info["model_options"]
     model = st.selectbox("Model", options=model_options[provider])
 
     configured = health.get("configured_providers", {})
@@ -220,7 +217,8 @@ with tab_agent:
                     else:
                         fig = px.bar(df, x=x_col, y=y_col)
                     fig.update_layout(margin=dict(l=10, r=10, t=25, b=10), height=320)
-                    st.plotly_chart(fig, width="stretch")
+                    # Load Plotly from its CDN instead of Streamlit's lazily loaded chart chunk
+                    st.iframe(fig.to_html(include_plotlyjs="cdn", full_html=True), height=340)
 
         st.markdown("### 🔍 Step-by-Step ReAct Trace")
         for trace in res.get("traces", []):
@@ -248,16 +246,14 @@ with tab_cost:
         "change your real per-query and monthly LLM spend."
     )
 
-    pricing_info = api_get("/pricing")
-    model_tiers = [
-        m["model"] for m in pricing_info["models"] if m["provider"] not in {"claude", "ollama"}
-    ]
+    model_tiers = [name for names in model_options.values() for name in names]
     c1, c2, c3 = st.columns(3)
     with c1:
         sim_model = st.selectbox(
             "Model Tier",
             options=model_tiers,
-            index=0,
+            index=model_tiers.index(model),
+            key=f"sim_model_{model}",
         )
         sim_tables = st.slider("Database Tables in Schema", 1, 50, 12)
     with c2:
@@ -287,22 +283,26 @@ with tab_cost:
     k3.metric("Cost Reduction", f"{sim_res['savings_percent']:.1f}%")
     k4.metric("Monthly Spend", f"${sim_res['monthly_cost_usd']:.2f}", f"₹{sim_res['monthly_cost_usd'] * 85:,.0f}")
 
-    comp_df = pd.DataFrame(
-        [
-            {"Configuration": "Unoptimized (Full Schema + No Cache)", "Cost per Query (USD)": sim_res["unoptimized_per_query_usd"]},
-            {"Configuration": "Your Configured Agent", "Cost per Query (USD)": sim_res["per_query_cost_usd"]},
-        ]
-    )
-    st.plotly_chart(
-        px.bar(comp_df, x="Configuration", y="Cost per Query (USD)", color="Configuration", height=300),
-        width="stretch",
-    )
+    rows_cost = [
+        ("Unoptimized (Full Schema + No Cache)", sim_res["unoptimized_per_query_usd"], "#ef4444"),
+        ("Your Configured Agent", sim_res["per_query_cost_usd"], "#22c55e"),
+    ]
+    top = max(value for _, value, _ in rows_cost) or 1
+    for label, value, color in rows_cost:
+        st.markdown(
+            f"<div>{label}: <b>${value:.6f}</b></div>"
+            f"<div style='background:{color};height:18px;border-radius:4px;"
+            f"width:{value / top * 100:.1f}%;margin-bottom:12px'></div>",
+            unsafe_allow_html=True,
+        )
 
     for driver in sim_res["cost_drivers"]:
         st.markdown(f"- {driver}")
 
     st.markdown("### Reference Model Pricing (per 1M Tokens)")
-    st.dataframe(pd.DataFrame(pricing_info["models"]), width="stretch")
+    ui_prices = pd.DataFrame(pricing_info["models"])
+    ui_prices = ui_prices[ui_prices["model"].isin(model_tiers)]
+    st.markdown(ui_prices.to_html(index=False), unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------

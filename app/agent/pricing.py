@@ -25,6 +25,34 @@ class ModelRate:
 
 # Reference rates per 1M tokens (USD)
 MODEL_PRICING: dict[str, ModelRate] = {
+    "gemini-3.5-flash-lite": ModelRate(
+        provider="gemini",
+        input_per_1m=0.3,
+        cached_input_per_1m=0.03,
+        output_per_1m=2.5,
+        notes="Low-cost Gemini Flash-Lite tier.",
+    ),
+    "gemini-3-flash-preview": ModelRate(
+        provider="gemini",
+        input_per_1m=0.5,
+        cached_input_per_1m=0.05,
+        output_per_1m=3.0,
+        notes="Gemini 3 Flash (preview).",
+    ),
+    "openai/gpt-oss-120b": ModelRate(
+        provider="groq",
+        input_per_1m=0.15,
+        cached_input_per_1m=0.075,
+        output_per_1m=0.6,
+        notes="Open-weights 120B model on Groq.",
+    ),
+    "openai/gpt-oss-20b": ModelRate(
+        provider="groq",
+        input_per_1m=0.075,
+        cached_input_per_1m=0.0375,
+        output_per_1m=0.3,
+        notes="Smaller, cheaper open-weights model on Groq.",
+    ),
     "gemini-2.5-flash": ModelRate(
         provider="gemini",
         input_per_1m=0.15,
@@ -81,6 +109,15 @@ MODEL_PRICING: dict[str, ModelRate] = {
         output_per_1m=0.0,
         notes="Local inference via Ollama; $0 API fee (hardware compute only).",
     ),
+}
+
+
+# Models offered in the UI. The sidebar and the Cost Limit Explorer both use this list.
+# Every name here needs an entry in MODEL_PRICING.
+MODEL_OPTIONS: dict[str, list[str]] = {
+    "gemini": ["gemini-3.5-flash-lite", "gemini-3-flash-preview"],
+    "openai": ["gpt-4o-mini", "gpt-4o"],
+    "groq": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
 }
 
 
